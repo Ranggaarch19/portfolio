@@ -2,30 +2,96 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const press = (group, on) => group.forEach(b => b.setAttribute('aria-pressed', b === on));
+const isLive = el => el.classList.contains('live');
 
-// Hero: drag the posts around
+// Motion runs only in the sections on screen. "seen" starts one-time entrances.
 {
-  let z = 1;
-  $$('.desk img').forEach(img => {
-    let sx, sy, x = 0, y = 0;
-    img.addEventListener('pointerdown', e => {
-      img.setPointerCapture(e.pointerId);
-      img.style.zIndex = ++z;
-      sx = e.clientX - x;
-      sy = e.clientY - y;
-    });
-    img.addEventListener('pointermove', e => {
-      if (!img.hasPointerCapture(e.pointerId)) return;
-      x = e.clientX - sx;
-      y = e.clientY - sy;
-      img.style.translate = `${x}px ${y}px`;
-    });
-  });
+  const live = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('live', e.isIntersecting)), { rootMargin: '80px' });
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('seen'); seen.unobserve(e.target); }
+  }), { threshold: .12 });
+  $$('.live-zone').forEach(el => { live.observe(el); seen.observe(el); });
 }
 
-// Soonie: pick a scent, spray the section
+// Depth: layers follow the pointer
+if (!calm) $$('.cover, .profile, .soonie, .nusakita').forEach(box => box.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const r = box.getBoundingClientRect();
+  box.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3));
+  box.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3));
+}));
+
+$('.like').addEventListener('click', e => {
+  const b = e.currentTarget;
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+});
+
+// Profile: the portrait leans out of the camera
 {
-  const box = $('.soonie'), cv = $('.mist'), ctx = cv.getContext('2d');
+  const box = $('.selfie'), looks = $$('.modes button');
+  let timer;
+  const shoot = () => {
+    clearTimeout(timer);
+    box.classList.remove('out', 'snap');
+    timer = setTimeout(() => box.classList.add('out', 'snap'), calm ? 0 : 450);
+  };
+  box.classList.add('mono');
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { shoot(); o.disconnect(); } }, { threshold: .35 }).observe(box);
+  $('.shutter').addEventListener('click', shoot);
+  looks.forEach(b => b.addEventListener('click', () => {
+    press(looks, b);
+    box.classList.toggle('mono', b.dataset.look === 'mono');
+  }));
+  const keys = $$('.keys button');
+  keys.forEach(b => b.addEventListener('click', () => { press(keys, b); $('.tool').textContent = b.dataset.tool; }));
+}
+
+// Dividers: roll through the roles
+$$('.divider').forEach(d => {
+  const reel = $('.reel', d), n = reel.children.length;
+  let i = 0;
+  if (n < 2 || calm) return;
+  setInterval(() => { if (isLive(d)) reel.style.setProperty('--i', i = (i + 1) % n); }, 2300);
+});
+
+// Dividers: the project number counts down on a split-flap display
+$$('.flip').forEach(box => {
+  const to = +box.dataset.to, from = to + 14;
+  box.innerHTML = '<b></b><b></b>';
+  const cards = $$('b', box);
+  cards.forEach(c => { c.innerHTML = '<s class="u"></s><s class="d"></s><s class="fu"></s><s class="fd"></s>'; });
+  const put = (c, n, t) => {
+    const old = c.dataset.n;
+    if (old === n) return;
+    const [u, d, fu, fd] = c.children;
+    c.dataset.n = u.textContent = fd.textContent = n;
+    d.textContent = fu.textContent = t ? old : n;
+    c.classList.remove('go');
+    if (!t) return;
+    c.style.setProperty('--t', `${t}ms`);
+    void c.offsetWidth;
+    c.classList.add('go');
+  };
+  const show = (n, t) => [...String(n).padStart(2, '0')].forEach((x, k) => put(cards[k], x, t));
+  let timer, again;
+  const count = n => {
+    const left = n - to, t = 110 + 380 * (1 - left / 14) ** 3;
+    show(n, t);
+    if (left) timer = setTimeout(count, t + 25, n - 1);
+    else again = setTimeout(start, 9000);
+  };
+  const start = () => { clearTimeout(timer); clearTimeout(again); show(from, 0); timer = setTimeout(count, 350, from - 1); };
+  show(to, 0);
+  if (calm) return;
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) return start();
+    clearTimeout(timer); clearTimeout(again); show(to, 0);
+  }, { threshold: .4 }).observe(box);
+});
+
+// Soonie: pick a bottle, spray the room
+{
+  const box = $('#soonie'), kol = $('.kol'), cv = $('.mist'), ctx = cv.getContext('2d');
   const notes = {
     clear: 'Unscented, for keeping it simple.',
     bloom: 'A soft, sweet floral.',
@@ -35,11 +101,11 @@ const press = (group, on) => group.forEach(b => b.setAttribute('aria-pressed', b
   let drops = [], running = false;
   const frame = () => {
     ctx.clearRect(0, 0, cv.width, cv.height);
-    drops = drops.filter(d => (d.life -= .014) > 0);
+    drops = drops.filter(d => (d.life -= .013) > 0);
     for (const d of drops) {
       d.x += d.vx; d.y += d.vy;
       d.vx *= .97; d.vy = d.vy * .97 + .02;
-      ctx.globalAlpha = d.life * .55;
+      ctx.globalAlpha = d.life * .6;
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r * (1.6 - d.life), 0, 7);
       ctx.fill();
@@ -47,27 +113,61 @@ const press = (group, on) => group.forEach(b => b.setAttribute('aria-pressed', b
     running = drops.length > 0;
     if (running) requestAnimationFrame(frame);
   };
-  const buttons = $$('.scents button');
+  const buttons = $$('.shelf button');
   buttons.forEach(b => b.addEventListener('click', () => {
-    box.dataset.scent = b.dataset.scent;
+    box.dataset.scent = kol.dataset.scent = b.dataset.scent;
     press(buttons, b);
     $('#scent-note').textContent = notes[b.dataset.scent];
     if (calm) return;
-    const r = box.getBoundingClientRect(), o = b.getBoundingClientRect();
+    const r = box.getBoundingClientRect(), o = $('img', b).getBoundingClientRect();
     cv.width = r.width;
     cv.height = r.height;
     ctx.fillStyle = '#fff';
-    for (let i = 0; i < 170; i++) {
-      const a = -.45 + (Math.random() - .5) * .9, v = 3 + Math.random() * 17;
-      drops.push({ x: o.right - r.left, y: o.top - r.top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1 + Math.random() * 6, life: .6 + Math.random() * .4 });
+    for (let i = 0; i < 200; i++) {
+      const a = -.35 + (Math.random() - .5) * .9, v = 3 + Math.random() * 20;
+      drops.push({ x: o.left + o.width * .6 - r.left, y: o.top + 8 - r.top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1 + Math.random() * 6, life: .6 + Math.random() * .4 });
     }
     if (!running) { running = true; requestAnimationFrame(frame); }
   }));
-  if (!calm) box.addEventListener('pointermove', e => {
-    const r = box.getBoundingClientRect();
-    box.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3));
-    box.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3));
-  });
+}
+
+// Soonie: carousel of the most viewed launch videos
+{
+  const videos = [
+    ['208k', 208.5, '4 Nov 2025', '7568872182714010888', 'Creator in yellow holding a Soonie box'],
+    ['70k', 70.7, '18 Oct 2025', '7562449925217455368', 'Night routine with the body serum'],
+    ['54k', 54.2, '5 Nov 2025', '7569171752400604437', 'Creator talking to camera about the serum'],
+    ['48k', 48.9, '2 Nov 2025', '7568126814275636488', 'Soonie shipping box filled with products'],
+    ['45k', 45.4, '12 Nov 2025', '7571677425310911765', 'Creator holding two Soonie boxes']
+  ];
+  const room = $('.kol'), box = $('.reelbox'), out = $('#kviews'), n = videos.length;
+  const icon = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
+  $('.frames').innerHTML = videos.map(([f, , , , alt]) => `<div class="frame"><img src="assets/soonie/${f}.webp" alt="${alt}"><p><b>Soonie.id</b><br>#MySoonieRitual</p><div class="rail" aria-hidden="true">${icon('heart')}${icon('chat')}${icon('save')}${icon('send')}</div></div>`).join('');
+  const frames = $$('.frame');
+  let i = 0, raf, hold = false;
+  const go = k => {
+    i = (k + n) % n;
+    frames.forEach((f, j) => { f.dataset.p = (j - i + n) % n; f.setAttribute('aria-hidden', j !== i); });
+    const [, v, date, id] = videos[i];
+    $('#kdate').textContent = `views, posted ${date}`;
+    $('#klink').href = `https://www.tiktok.com/@soonieofficial/video/${id}`;
+    cancelAnimationFrame(raf);
+    const t0 = performance.now();
+    const step = t => {
+      const p = calm ? 1 : Math.min(1, (t - t0) / 700);
+      out.textContent = `${(v * (1 - (1 - p) ** 3)).toFixed(1)}K`;
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  const turn = d => { hold = true; go(i + d); };
+  $('.knext').addEventListener('click', () => turn(1));
+  $('.kprev').addEventListener('click', () => turn(-1));
+  let sx = null;
+  box.addEventListener('pointerdown', e => { sx = e.clientX; });
+  box.addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) turn(e.clientX < sx ? 1 : -1); sx = null; });
+  go(0);
+  if (!calm) setInterval(() => { if (!hold && isLive(room)) go(i + 1); }, 4200);
 }
 
 // Poy's Kitchen: story viewer
@@ -149,7 +249,7 @@ $$('.quiz button').forEach((b, _, all) => b.addEventListener('click', () => {
       [120, 540, 690, 440, 'He enters the weight and the term, and the app works out the instalments.'],
       [790, 520, 790, 460, 'Approved, and the gold shows up in his portfolio.']] }
   ];
-  const img = $('.stage img'), text = $('.reader-foot p'), back = $('.back'), next = $('.forward'), tabs = $$('[data-comic]');
+  const img = $('.page img'), text = $('.gist'), back = $('.back'), next = $('.forward'), tabs = $$('[data-comic]');
   let c = 0, p = 0;
   const clamp = (v, half, max) => Math.max(half, Math.min(max - half, v));
   const draw = () => {
@@ -179,6 +279,17 @@ $$('.quiz button').forEach((b, _, all) => b.addEventListener('click', () => {
   }));
 }
 
+// BSI: deal the infographic posters
+{
+  const room = $('.info'), cards = $$('.poster'), n = cards.length;
+  let i = 0, hold = false;
+  const deal = () => cards.forEach((c, j) => { c.dataset.p = (j - i + n) % n; });
+  const next = () => { i = (i + 1) % n; deal(); };
+  deal();
+  $('.deal').addEventListener('click', () => { hold = true; next(); });
+  if (!calm) setInterval(() => { if (!hold && isLive(room)) next(); }, 3600);
+}
+
 // Sautma: meet the cookies
 $$('.hotspots button').forEach((b, _, all) => {
   b.setAttribute('aria-pressed', false);
@@ -189,7 +300,7 @@ $$('.hotspots button').forEach((b, _, all) => {
 });
 
 // ½ Porsi: tenant stalls and portion slider
-$('.stalls').innerHTML = Array.from({ length: 16 }, (_, n) => `<i${n > 12 ? ' class="off"' : ''}></i>`).join('');
+$('.stalls').innerHTML = Array.from({ length: 16 }, (_, n) => `<i style="--n:${n}"${n > 12 ? ' class="off"' : ''}></i>`).join('');
 $('#portion').addEventListener('input', e => {
   const v = +e.target.value;
   $('.plate span').style.setProperty('--v', v / 100);
@@ -199,4 +310,4 @@ $('#portion').addEventListener('input', e => {
 });
 
 // Dsmn.jkt: one square per unit
-$('.units').innerHTML = Array.from({ length: 250 }, (_, n) => `<i${n < 195 ? ' class="sold"' : ''}></i>`).join('');
+$('.units').innerHTML = Array.from({ length: 250 }, (_, n) => `<i style="--n:${n}"${n < 195 ? ' class="sold"' : ''}></i>`).join('');
