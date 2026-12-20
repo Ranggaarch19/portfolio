@@ -46,6 +46,28 @@ $('.like').addEventListener('click', e => {
   keys.forEach(b => b.addEventListener('click', () => { press(keys, b); $('.tool').textContent = b.dataset.tool; }));
 }
 
+// Dividers: roll through the roles, with the counter staying beside the text
+$$('.divider').forEach(d => {
+  const reel = $('.reel', d), roles = [...reel.children], flip = $('.flip', d), asa = $('.asa', d), pill = $('.jobs-pill', d);
+  let i = 0;
+  const place = () => {
+    const beside = flip.offsetLeft > asa.offsetLeft + asa.offsetWidth - 1;
+    flip.style.setProperty('--near', beside ? asa.offsetWidth - Math.max(roles[i].offsetWidth, pill.offsetWidth) : 0);
+  };
+  place();
+  addEventListener('resize', place);
+  document.fonts?.ready.then(place);
+  if (roles.length < 2 || calm) return;
+  setInterval(() => {
+    if (!isLive(d)) return;
+    const before = roles[i].offsetWidth;
+    i = (i + 1) % roles.length;
+    const roll = () => reel.style.setProperty('--i', i);
+    // Longer text waits for the counter to move away; shorter text rolls in before the counter returns
+    if (roles[i].offsetWidth > before) { place(); setTimeout(roll, 420); } else { roll(); setTimeout(place, 420); }
+  }, 3000);
+});
+
 // Dividers: the project number counts down on a split-flap display
 $$('.flip').forEach(box => {
   const to = +box.dataset.to, from = to + 14;
