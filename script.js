@@ -46,14 +46,6 @@ $('.like').addEventListener('click', e => {
   keys.forEach(b => b.addEventListener('click', () => { press(keys, b); $('.tool').textContent = b.dataset.tool; }));
 }
 
-// Dividers: roll through the roles
-$$('.divider').forEach(d => {
-  const reel = $('.reel', d), n = reel.children.length;
-  let i = 0;
-  if (n < 2 || calm) return;
-  setInterval(() => { if (isLive(d)) reel.style.setProperty('--i', i = (i + 1) % n); }, 2300);
-});
-
 // Dividers: the project number counts down on a split-flap display
 $$('.flip').forEach(box => {
   const to = +box.dataset.to, from = to + 14;

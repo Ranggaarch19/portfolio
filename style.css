@@ -14,6 +14,8 @@ h1,h2,h3,h4{line-height:1.12;text-wrap:balance}
 .skip:focus{left:1rem;top:1rem}
 .button{display:inline-block;background:var(--ink);color:#fff;padding:.65rem 1.2rem;border:0;border-radius:999px;text-decoration:none;font-weight:700}
 .button:hover{background:var(--iris)}
+.button.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.button.alt:hover{background:var(--lemon)}
 .button.lemon{background:var(--lemon);color:var(--ink)}
 .button.lemon:hover{background:#fff}
 .note{font-size:.875rem}
@@ -78,7 +80,7 @@ h1>span{display:flex;align-items:baseline}
 @keyframes roam{25%{transform:translate(-9vw,16vw)}32%{transform:translate(-9vw,16vw) scale(.82)}38%{transform:translate(-9vw,16vw)}70%{transform:translate(7vw,9vw)}}
 .cover-foot{display:flex;align-items:center;gap:1rem 1.5rem;margin-top:clamp(1.75rem,3vw,2.75rem)}
 .lead{flex:1;max-width:33rem;font-size:1.3rem;line-height:1.45}
-.actions{display:flex;align-items:center;gap:1.5rem;margin-top:1rem}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:.7rem 1rem;margin-top:1rem}
 .tag{margin-left:auto;background:#fff;border-radius:999px;box-shadow:var(--lift);overflow:hidden;animation:pill 9s cubic-bezier(.5,0,.2,1) infinite}
 .tag span{display:block;white-space:nowrap;padding:.6rem 1.4rem;font-size:.85rem;line-height:1.35;text-align:right;animation:pilltxt 9s linear infinite}
 .tag b{display:block;font-size:1.05rem}
@@ -167,9 +169,8 @@ h1>span{display:flex;align-items:baseline}
 .seen .badge{scale:1;rotate:-4deg;opacity:1}
 .d-soonie{background:var(--iris)}.d-poys{background:var(--mentai)}.d-nusakita{background:var(--kraft)}.d-bsi{background:#fff}.d-sautma{background:#fff2d3}.d-porsi{background:var(--cocoa)}.d-dsmn{background:#1d4365}
 .asa{position:relative;padding-bottom:3.2rem}
-.asa h2{font-size:clamp(1.75rem,5vw,4.5rem);font-weight:800;letter-spacing:-.045em;line-height:1.1}
-.reel{display:block;height:1.2em;overflow:hidden}
-.reel span{display:block;height:1.2em;line-height:1.2;white-space:nowrap;transition:transform .7s cubic-bezier(.7,0,.2,1);transform:translateY(calc(var(--i,0)*-100%))}
+.asa h2{font-size:clamp(1.75rem,4vw,3.6rem);font-weight:800;letter-spacing:-.045em;line-height:1.1}
+.asa .role{max-width:13em;text-wrap:balance;margin-bottom:.35em}
 .jobs-pill{position:absolute;left:0;bottom:-.6rem;display:flex;gap:.2rem 1.2rem;background:#fff;border-radius:1.5rem;box-shadow:var(--lift);padding:.65rem 1.25rem;font-size:.95rem;font-weight:600;scale:0;transform-origin:0 50%;transition:scale .6s .35s cubic-bezier(.2,1.4,.4,1)}
 .seen .jobs-pill{scale:1}
 .jobs-pill li{position:relative;padding-left:.9rem;white-space:nowrap}
@@ -338,6 +339,7 @@ h1>span{display:flex;align-items:baseline}
 .opts .ok{background:#ffd75e}.opts .no{background:#f3d9d2;text-decoration:line-through}
 .nu-copy{position:relative;z-index:2;display:grid;align-content:center;gap:1.3rem;background:#fffaf0;border-radius:1.6rem;padding:2.1rem;font-size:1.1rem}
 .wordmark{height:3.6rem;width:auto;justify-self:start}
+.scope{font-weight:700}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1.2rem}
 .nums div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .nums dd{font-size:clamp(1.6rem,2.7vw,2.3rem);font-weight:800;letter-spacing:-.04em;line-height:1.15}
